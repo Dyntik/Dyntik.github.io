@@ -79,8 +79,18 @@
   function loadSession() {
     try { return JSON.parse(localStorage.getItem(SESSION_KEY)) || null; } catch (e) { return null; }
   }
+  function loginName(d) {
+    const u = d.user || {};
+    const meta = u.user_metadata || {};
+    return String(meta.user_name || meta.preferred_username || meta.full_name || u.email || "");
+  }
   function storeSession(d) {
-    S.session = { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() / 1000 + Number(d.expires_in || 3600) };
+    S.session = {
+      access_token: d.access_token,
+      refresh_token: d.refresh_token,
+      expires_at: Date.now() / 1000 + Number(d.expires_in || 3600),
+      login: loginName(d) || (S.session && S.session.login) || ""
+    };
     localStorage.setItem(SESSION_KEY, JSON.stringify(S.session));
   }
   function clearSession() {
@@ -741,7 +751,73 @@
     $("signin-box").hidden = !!S.session;
     $("claim-box").hidden = !S.session;
     $("auth-msg").textContent = msg || "";
+    if (!S.session) renderProviders();
     renderHeader();
+  }
+  // Provider buttons: /auth/v1/settings `external` map; Google first (primary), GitHub second.
+  const PROVIDERS = [["google", "Continue with Google"], ["github", "Continue with GitHub"]];
+  let providersLoaded = false;
+  async function renderProviders() {
+    if (providersLoaded) return;
+    providersLoaded = true;
+    const box = $("providers");
+    const note = $("providers-note");
+    let external = {};
+    try {
+      const res = await fetch(CFG.SUPABASE_URL + "/auth/v1/settings", { headers: { apikey: CFG.SUPABASE_PUBLISHABLE_KEY }, cache: "no-store" });
+      const d = await parse(res);
+      external = (d && d.external) || {};
+    } catch (e) { external = {}; }
+    const enabled = PROVIDERS.filter(([id]) => external[id] === true);
+    box.replaceChildren();
+    enabled.forEach(([id, label], i) => {
+      const b = document.createElement("button");
+      b.id = "provider-" + id;
+      b.type = "button";
+      b.className = "btn" + (i === 0 ? " primary" : "");
+      b.textContent = label;
+      b.addEventListener("click", act(() => startSignIn(id)));
+      box.appendChild(b);
+    });
+    note.hidden = enabled.length > 0;
+    note.textContent = enabled.length ? "" : "Sign-in is not configured yet";
+  }
+  // PKCE (S256): verifier in sessionStorage, challenge sent to /auth/v1/authorize, code back on the page.
+  const VERIFIER_KEY = "td3d_factory_pkce";
+  function randomVerifier() {
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const bytes = new Uint8Array(64);
+    crypto.getRandomValues(bytes);
+    let out = "";
+    for (const b of bytes) out += alphabet[b & 63];
+    return out;
+  }
+  async function s256Challenge(verifier) {
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+    let bin = "";
+    for (const b of digest) bin += String.fromCharCode(b);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  async function startSignIn(provider) {
+    const verifier = randomVerifier();
+    sessionStorage.setItem(VERIFIER_KEY, verifier);
+    const challenge = await s256Challenge(verifier);
+    const q = new URLSearchParams({
+      provider,
+      redirect_to: location.origin + location.pathname,
+      code_challenge: challenge,
+      code_challenge_method: "s256"
+    });
+    location.assign(CFG.SUPABASE_URL + "/auth/v1/authorize?" + q.toString());
+  }
+  async function finishSignIn() {
+    const code = new URLSearchParams(location.search).get("code");
+    if (!code) return;
+    history.replaceState(null, "", location.pathname + location.hash);
+    const verifier = sessionStorage.getItem(VERIFIER_KEY);
+    sessionStorage.removeItem(VERIFIER_KEY);
+    if (!verifier) throw new Error("Sign-in expired. Start again.");
+    storeSession(await authCall("/auth/v1/token?grant_type=pkce", { auth_code: code, code_verifier: verifier }));
   }
   function signOutLocal(msg) {
     clearSession();
@@ -762,23 +838,8 @@
     let owner;
     try { owner = await rpc("factory_is_owner"); } catch (e) { return showAuth(e.message); }
     S.owner = owner === true;
-    if (!S.owner) return showAuth("This account is not a factory owner yet. Claim the factory once.");
+    if (!S.owner) return showAuth("Signed in as " + (S.session.login || "your account") + ". This account is not the owner yet: run factory_setup.bat on your PC once.");
     startPolling();
-  }
-  async function signIn(email, pw) {
-    storeSession(await authCall("/auth/v1/token?grant_type=password", { email, password: pw }));
-    await gate();
-  }
-  async function signUp(email, pw) {
-    const d = await authCall("/auth/v1/signup", { email, password: pw });
-    if (d && d.access_token) { storeSession(d); await gate(); }
-    else toast("Check your e-mail to confirm the account, then sign in.", "ok");
-  }
-  function creds() {
-    const email = $("email").value.trim();
-    const pw = $("password").value;
-    if (!email || pw.length < 6) throw new Error("Enter e-mail and a password of 6+ characters");
-    return { email, pw };
   }
 
   // ---- Demo (?demo=1): demo.json, no network -------------------------------------------------------------
@@ -798,8 +859,6 @@
   // ---- Wiring ------------------------------------------------------------------------------------------
   function bind() {
     window.addEventListener("hashchange", renderAll);
-    $("signin-form").addEventListener("submit", (e) => { e.preventDefault(); act(() => { const c = creds(); return signIn(c.email, c.pw); })(); });
-    $("signup-btn").addEventListener("click", act(() => { const c = creds(); return signUp(c.email, c.pw); }));
     $("claim-form").addEventListener("submit", (e) => {
       e.preventDefault();
       act(async () => {
@@ -826,9 +885,14 @@
       });
       return;
     }
-    S.session = loadSession();
-    if (!S.session) return showAuth("");
-    gate();
+    finishSignIn().then(() => {
+      S.session = loadSession();
+      if (!S.session) return showAuth("");
+      return gate();
+    }, (e) => {
+      clearSession();
+      showAuth(e && e.message ? e.message : "Sign-in failed. Start again.");
+    });
   }
 
   boot();

@@ -28,14 +28,9 @@
       <div id="signin-box" class="card">
         <p class="eyebrow">Owner sign-in</p>
         <h2>Sign in</h2>
-        <form id="signin-form" class="stack">
-          <label>E-mail <input id="email" type="email" autocomplete="username" required></label>
-          <label>Password <input id="password" type="password" autocomplete="current-password" minlength="6" required></label>
-          <div class="actions">
-            <button class="btn primary" type="submit">Sign in</button>
-            <button id="signup-btn" class="btn" type="button">Sign up</button>
-          </div>
-        </form>
+        <p class="muted">Sign in with the account that owns the factory (two-factor is handled by the provider).</p>
+        <div id="providers" class="stack"></div>
+        <p id="providers-note" class="note" hidden></p>
       </div>
       <div id="claim-box" class="card" hidden>
         <p class="eyebrow">First run</p>
