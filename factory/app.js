@@ -229,6 +229,24 @@
   }
 
   // ---- Header and tabs --------------------------------------------------------------------------
+  function offlineBanner() {
+    let b = document.getElementById("offline-banner");
+    if (!b) {
+      b = document.createElement("div");
+      b.id = "offline-banner";
+      b.className = "offline-banner";
+      b.setAttribute("role", "status");
+      b.hidden = true;
+      document.body.prepend(b);
+    }
+    return b;
+  }
+  function agoText(iso) {
+    const t = Date.parse(iso || "");
+    if (!t) return "unknown";
+    const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+    return m < 1 ? "just now" : m + " min ago";
+  }
   function renderHeader() {
     reconcileTarget();
     const online = pcOnline();
@@ -241,6 +259,12 @@
       : (online && hdr.online !== false ? "PC online" : "PC offline, last seen " + fmtTime(S.updatedAt));
     const connText = S.netErr || status;
     const cls = !S.snap ? "" : (S.netErr || status !== "PC online" ? "bad" : "ok");
+    const offline = !!S.snap && !(online && hdr.online !== false);
+    const banner = offlineBanner();
+    banner.hidden = !offline;
+    if (offline) banner.textContent = "PC offline - last seen " + agoText(S.updatedAt);
+    const sh = document.querySelector(".site-header");
+    if (sh) document.documentElement.style.setProperty("--hdr-h", sh.offsetHeight + "px");
     $("doc-title").textContent = title;
     $("conn").textContent = connText;
     $("conn").className = "conn " + cls;
@@ -388,7 +412,7 @@
       t.append(el("span", "tile-label", str(r.label)), el("span", "tile-value", r.unit ? v + " " + str(r.unit) : v));
       g.append(t);
     }
-    if (!rows.length) g.append(el("p", "muted", "No values."));
+    if (!rows.length) g.append(el("p", "muted empty", "Nothing here yet"));
     return g;
   }
   function renderTable(data, base) {
@@ -396,7 +420,7 @@
     const cols = Array.isArray(d.columns) ? d.columns : [];
     const rows = Array.isArray(d.rows) ? d.rows.filter(Array.isArray) : [];
     const racts = Array.isArray(d.row_actions) ? d.row_actions.filter(isObj) : [];
-    if (!rows.length) return el("p", "muted", "No rows.");
+    if (!rows.length) return el("p", "muted empty", "Nothing here yet");
     const hr = el("tr");
     for (const c of cols) hr.append(el("th", "", str(c)));
     if (racts.length) hr.append(el("th", "", "Actions"));
@@ -528,7 +552,7 @@
       if (acts.length) node.append(actionRow(acts, { keyBase: base, scope: "card" + cid, row: null }));
       grid.append(node);
     });
-    if (!list.length) grid.append(el("p", "muted", "No cards."));
+    if (!list.length) grid.append(el("p", "muted empty", "Nothing here yet"));
     return grid;
   }
   function renderChat(data) {
@@ -747,6 +771,7 @@
     $("view").hidden = true;
     $("tabs").hidden = true;
     $("auth").hidden = false;
+    document.body.classList.toggle("signin-screen", !S.session);
     $("signout").hidden = !S.session;
     $("signin-box").hidden = !!S.session;
     $("claim-box").hidden = !S.session;
@@ -762,6 +787,10 @@
     providersLoaded = true;
     const box = $("providers");
     const note = $("providers-note");
+    const card = $("signin-box");
+    card.querySelector(".eyebrow").textContent = "DYNTY FACTORY";
+    card.querySelector("h2").textContent = "Sign in";
+    card.querySelector(".muted").textContent = "Private console for the owner's local AI factory";
     let external = {};
     try {
       const res = await fetch(CFG.SUPABASE_URL + "/auth/v1/settings", { headers: { apikey: CFG.SUPABASE_PUBLISHABLE_KEY }, cache: "no-store" });
@@ -780,7 +809,13 @@
       box.appendChild(b);
     });
     note.hidden = enabled.length > 0;
-    note.textContent = enabled.length ? "" : "Sign-in is not configured yet";
+    note.classList.toggle("info", !enabled.length);
+    note.replaceChildren();
+    if (!enabled.length) {
+      const head = document.createElement("strong");
+      head.textContent = "Sign-in is not configured yet";
+      note.append(head, document.createElement("br"), "Owner: enable Google in Supabase, then run factory_setup.bat");
+    }
   }
   // PKCE (S256): verifier in sessionStorage, challenge sent to /auth/v1/authorize, code back on the page.
   const VERIFIER_KEY = "td3d_factory_pkce";
@@ -827,6 +862,7 @@
   function startPolling() {
     stopPolling();
     $("auth").hidden = true;
+    document.body.classList.remove("signin-screen");
     $("view").hidden = false;
     $("tabs").hidden = false;
     $("signout").hidden = false;

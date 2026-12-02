@@ -57,9 +57,10 @@
     .hero-ctl[hidden] { display: none; }
     /* Segment bars: each one fills over the theme duration (--rot), pause freezes the fill */
     .dots { display: flex; gap: 6px; }
-    .dot { position: relative; width: 36px; height: 16px; padding: 0; border: 0; background: transparent; cursor: pointer; }
-    .dot::before, .dot::after { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 3px; }
-    .dot::before { background: var(--line); }
+    /* Click target 36x24 (invisible); the visible bar is 36x3 at 10 px from the top */
+    .dot { position: relative; box-sizing: border-box; width: 36px; height: 24px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+    .dot::before, .dot::after { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 3px; border-radius: 2px; }
+    .dot::before { background: rgba(255,255,255,.18); }
     .dot::after { background: var(--accent); transform: scaleX(0); transform-origin: left center; }
     .dot[aria-current="true"]::after { transform: scaleX(1); }
     .dot:focus-visible, .hero-ctl button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
