@@ -1,0 +1,229 @@
+{
+  "schema": "factory_ui/1",
+  "updated_at": "2026-12-02T20:00:00Z",
+  "title": "Dynty Factory",
+  "header": {
+    "online": true,
+    "switch": { "id": "factory", "label": "FACTORY", "on": true, "busy_text": "expand ..." }
+  },
+  "tabs": [
+    {
+      "id": "dash",
+      "title": "Dashboard",
+      "panels": [
+        {
+          "id": "pc",
+          "title": "PC",
+          "kind": "kv",
+          "note": "Sample values. Tones: ok, warn, bad, dim.",
+          "data": [
+            { "label": "CPU %", "value": 41, "unit": "%", "tone": "ok" },
+            { "label": "GPU %", "value": 93, "unit": "%", "tone": "warn" },
+            { "label": "VRAM GB", "value": "7.2 / 12", "tone": "ok" },
+            { "label": "Owner playing", "value": "no", "tone": "dim" },
+            { "label": "Temperature", "value": 91, "unit": "C", "tone": "bad" }
+          ],
+          "actions": [
+            {
+              "id": "mode_set",
+              "label": "Set mode",
+              "style": "primary",
+              "fields": [
+                {
+                  "name": "mode",
+                  "label": "Mode",
+                  "type": "select",
+                  "options": [
+                    { "value": "off", "label": "Off" },
+                    { "value": "night", "label": "Night" },
+                    { "value": "idle", "label": "Idle" },
+                    { "value": "night+idle", "label": "Night+Idle" }
+                  ],
+                  "value": "night"
+                }
+              ]
+            },
+            {
+              "id": "free_gpu",
+              "label": "Free GPU",
+              "style": "danger",
+              "confirm": "Stop the running model and free the GPU?",
+              "fields": [ { "name": "force", "label": "Force", "type": "toggle", "value": false } ]
+            }
+          ]
+        },
+        {
+          "id": "lines",
+          "title": "Line",
+          "kind": "bars",
+          "data": {
+            "unit": "steps",
+            "items": [
+              { "label": "art", "value": 18 },
+              { "label": "perf", "value": 3 },
+              { "label": "review", "value": 4 }
+            ]
+          }
+        },
+        {
+          "id": "gpu",
+          "title": "GPU history",
+          "kind": "series",
+          "data": { "label": "GPU", "unit": "%", "points": [40, 55, 61, 72, 70, 88, 93, 91] }
+        },
+        {
+          "id": "future",
+          "title": "Future panel",
+          "kind": "gauge",
+          "note": "Unknown kind: shown as collapsed JSON, never an error.",
+          "data": { "value": 7, "scale": "max 10" }
+        }
+      ]
+    },
+    {
+      "id": "models",
+      "title": "Models",
+      "panels": [
+        {
+          "id": "results",
+          "title": "Ready results",
+          "kind": "cards",
+          "note": "Approve, reject or comment. Images load through signed URLs.",
+          "data": [
+            {
+              "id": "art-0412-tin-icon",
+              "title": "Tin ingot icon",
+              "subtitle": "art, waiting for review",
+              "image": "review/art-0412-tin-icon.png",
+              "badges": [ { "text": "waiting", "tone": "warn" }, "icon" ],
+              "actions": [
+                { "id": "result_approve", "label": "Approve", "style": "primary", "args": { "id": "art-0412-tin-icon" } },
+                { "id": "result_reject", "label": "Reject", "style": "danger", "confirm": "Reject this result?", "args": { "id": "art-0412-tin-icon" }, "fields": [ { "name": "reason", "label": "Reason", "type": "text" } ] },
+                { "id": "result_comment", "label": "Comment", "args": { "id": "art-0412-tin-icon" }, "fields": [ { "name": "text", "label": "Comment", "type": "textarea" } ] }
+              ]
+            },
+            {
+              "id": "art-0412-speedy",
+              "title": "Speedy enemy model",
+              "subtitle": "art, waiting for review",
+              "image": "review/art-0412-speedy.png",
+              "badges": [ { "text": "waiting", "tone": "warn" } ],
+              "actions": [
+                { "id": "result_approve", "label": "Approve", "style": "primary", "args": { "id": "art-0412-speedy" } },
+                { "id": "result_reject", "label": "Reject", "style": "danger", "confirm": "Reject this result?", "args": { "id": "art-0412-speedy" }, "fields": [ { "name": "reason", "label": "Reason", "type": "text" } ] }
+              ]
+            },
+            {
+              "id": "art-0411-coil",
+              "title": "Coil tower LOD1",
+              "subtitle": "applied",
+              "badges": [ { "text": "applied", "tone": "ok" } ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "orders",
+      "title": "Orders",
+      "panels": [
+        {
+          "id": "new",
+          "title": "New order",
+          "kind": "text",
+          "data": { "text": "Paste an order table into the form below (max 20 KB).", "mono": false },
+          "actions": [
+            {
+              "id": "order_file",
+              "label": "Send order",
+              "style": "primary",
+              "fields": [
+                { "name": "table_md", "label": "Order table (markdown)", "type": "textarea" },
+                { "name": "priority", "label": "Priority", "type": "number", "value": 5 }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "queue",
+          "title": "Queue",
+          "kind": "table",
+          "data": {
+            "columns": ["Step", "State", "Prio"],
+            "rows": [
+              ["tin_tower_side_lod", "running", "-"],
+              ["enemy_speedy_lod2", "pending", 5],
+              ["warden_steel_core_icon", "pending", 0],
+              ["warden_tin_core_lod1", "failed", 0]
+            ],
+            "row_actions": [
+              { "id": "queue_prio", "label": "Prio", "args": { "step": "{row.0}" } },
+              { "id": "queue_park", "label": "Park", "style": "plain", "args": { "step": "{row.0}" } },
+              { "id": "queue_retry", "label": "Retry", "style": "plain", "args": { "step": "{row.0}" } }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "chat",
+      "title": "Chat",
+      "panels": [
+        {
+          "id": "log",
+          "title": "Local agent",
+          "kind": "chat",
+          "data": {
+            "messages": [
+              { "role": "owner", "text": "Status?", "at": "2026-12-02T20:01:00Z" },
+              { "role": "agent", "text": "Night queue: 4 pending, 1 held for review.", "at": "2026-12-02T20:01:05Z" },
+              { "role": "system", "text": "Bridge connected.", "at": "2026-12-02T20:00:00Z" }
+            ]
+          },
+          "actions": [
+            {
+              "id": "chat_send",
+              "label": "Send",
+              "style": "primary",
+              "fields": [ { "name": "text", "label": "Message", "type": "textarea" } ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reports",
+      "title": "Reports",
+      "panels": [
+        {
+          "id": "last_night",
+          "title": "Last night",
+          "kind": "text",
+          "data": { "text": "Night 1: 6 steps done, 1 held for review.\n\nHeld: warden_tin_core_lod1 (render differs from spec).", "mono": false }
+        },
+        {
+          "id": "log_tail",
+          "title": "Log tail",
+          "kind": "text",
+          "note": "Plain text in a mono box; it scrolls.",
+          "data": { "text": "20:00:01 bridge ok\n20:00:05 step tin_tower_side_lod done\n20:00:09 step enemy_speedy_lod2 start\n20:00:40 render sheet written\n20:01:00 chat: status requested", "mono": true }
+        },
+        {
+          "id": "tokens",
+          "title": "Tokens today (local)",
+          "kind": "kv",
+          "data": [
+            { "label": "Local in", "value": 182340 },
+            { "label": "Local out", "value": 41220 }
+          ]
+        },
+        {
+          "id": "perf",
+          "title": "Frame budget",
+          "kind": "bars",
+          "data": { "unit": "ms", "items": [ { "label": "tick", "value": 12 }, { "label": "sim", "value": 31 } ] }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark light">
+  <title>Dynty Factory</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <span class="brand"><span id="doc-title">Dynty Factory</span></span>
+    <div id="hswitch" class="hswitch" aria-live="polite"></div>
+    <div class="hdr-right">
+      <span id="busy" class="busy" hidden>sending...</span>
+      <span id="conn" class="conn"></span>
+      <button id="signout" class="btn ghost" type="button" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <nav id="tabs" class="tabs" aria-label="Factory tabs" hidden></nav>
+
+  <main>
+    <p id="demo-note" class="note" hidden>Demo data (?demo=1 loads demo.json). Nothing is sent anywhere.</p>
+
+    <section id="auth" class="page" hidden>
+      <div id="signin-box" class="card">
+        <p class="eyebrow">Owner sign-in</p>
+        <h2>Sign in</h2>
+        <form id="signin-form" class="stack">
+          <label>E-mail <input id="email" type="email" autocomplete="username" required></label>
+          <label>Password <input id="password" type="password" autocomplete="current-password" minlength="6" required></label>
+          <div class="actions">
+            <button class="btn primary" type="submit">Sign in</button>
+            <button id="signup-btn" class="btn" type="button">Sign up</button>
+          </div>
+        </form>
+      </div>
+      <div id="claim-box" class="card" hidden>
+        <p class="eyebrow">First run</p>
+        <h2>Claim the factory</h2>
+        <p class="muted">Enter the claim token from the PC (bridge.py init). Needed once.</p>
+        <form id="claim-form" class="stack">
+          <label>Claim token <input id="claim-token" type="password" autocomplete="off"></label>
+          <div class="actions"><button class="btn primary" type="submit">Claim</button></div>
+        </form>
+      </div>
+      <p id="auth-msg" class="note" role="status"></p>
+    </section>
+
+    <section id="view" class="view" aria-label="Factory panels" hidden></section>
+  </main>
+
+  <div id="toast" class="toasts" role="status" aria-live="polite"></div>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
