@@ -1,0 +1,7 @@
+[
+  {"id": "ecd", "title": "Endless Crafting Defense", "video": "media/ecd.webm", "poster": "media/ecd.jpg", "accent": "#c6e05d"},
+  {"id": "td3d_menu", "title": "Dynty TD 3D · Main menu", "video": "media/td3d_menu.webm", "poster": "media/td3d_menu.jpg", "accent": "#85c9c2"},
+  {"id": "activity", "title": "Activity – Karetní studio", "video": "media/activity.webm", "poster": "media/activity.jpg", "accent": "#e0a85d"},
+  {"id": "td3d_fight", "title": "Dynty TD 3D · Fight", "video": "media/td3d_fight.webm", "poster": "media/td3d_fight.jpg", "accent": "#85c9c2"},
+  {"id": "factory", "title": "Dynty Factory", "video": "media/factory.webm", "poster": "media/factory.jpg", "accent": "#7fb6d8"}
+]
