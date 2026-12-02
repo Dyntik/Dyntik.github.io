@@ -13,6 +13,7 @@
       color-scheme: dark light;
       --bg: #10181d; --fg: #f2f0e7; --muted: #bac5c0; --dim: #839195; --line: #34434a;
       --card: #15212a; --accent: #c6e05d; --on-accent: #10181d; --eyebrow: #85c9c2;
+      --hero-end: calc(72px + 64vh);
       font-family: Bahnschrift, "Segoe UI Variable", "Trebuchet MS", sans-serif;
       background: var(--bg); color: var(--fg);
     }
@@ -33,47 +34,63 @@
     .brand { color: var(--fg); text-decoration: none; font-weight: 750; letter-spacing: .04em; }
     .site-nav { display: flex; gap: 22px; flex-wrap: wrap; justify-content: flex-end; }
     .site-nav a, footer a { color: var(--muted); text-decoration-thickness: 1px; text-underline-offset: 4px; }
-    main { padding: 34px 0 56px; }
+    main { padding: 0 0 56px; }
     .eyebrow { margin: 0 0 8px; color: var(--eyebrow); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
-    h1 { margin: 0; font-size: clamp(30px, 5vw, 44px); line-height: 1.08; }
+    h1 { margin: 0; font-size: clamp(40px, 7vw, 84px); line-height: 1.02; letter-spacing: -.01em; }
     h2 { margin: 0; font-size: clamp(24px, 3.4vw, 30px); line-height: 1.15; }
-    .lead { max-width: 620px; margin: 14px 0 0; color: var(--muted); line-height: 1.6; }
-    .games { display: grid; gap: 18px; margin-top: 34px; }
-    .card { position: relative; overflow: hidden; padding: 26px; border: 1px solid var(--line); border-left: 2px solid var(--tc, var(--line)); background: var(--card); }
+    .lead { max-width: 620px; margin: 18px 0 0; color: var(--muted); font-size: clamp(16px, 1.6vw, 19px); line-height: 1.6; }
+    /* Hero: first screen, the background footage shows through */
+    .hero { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 64vh; padding: 48px 0 96px; }
+    .now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 30px; }
+    .now[hidden] { display: none; }
+    .now-label { color: var(--eyebrow); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+    .now-title { font-weight: 700; font-size: 18px; }
+    .hero-ctl { position: absolute; right: 0; bottom: 28px; display: flex; align-items: center; gap: 18px; }
+    .hero-ctl[hidden] { display: none; }
+    .dots { display: flex; gap: 10px; }
+    .dot { width: 12px; height: 12px; padding: 0; border: 1px solid var(--accent); border-radius: 50%; background: transparent; cursor: pointer; }
+    .dot[aria-current="true"] { background: var(--accent); }
+    .dot:focus-visible, .hero-ctl button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .hero-ctl button { min-height: 32px; padding: 0 12px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font: inherit; cursor: pointer; }
+    .games { display: grid; gap: 18px; margin-top: 8px; }
+    /* Glass cards with the game footage behind */
+    .card { position: relative; overflow: hidden; padding: 26px; border: 1px solid var(--line); border-left: 3px solid var(--tc, var(--line)); background: rgba(16,24,29,.62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: transform .35s ease, box-shadow .35s ease; }
     .card p { margin: 12px 0 0; max-width: 680px; color: var(--muted); line-height: 1.65; }
     .card .eyebrow + h2 { margin-top: 0; }
     .card > :not(.clip-wrap) { position: relative; z-index: 1; }
-    .card { transition: box-shadow .35s ease; }
-    @media (hover: hover) { .card:hover, .card:focus-within { box-shadow: 0 0 0 1px var(--tc, var(--line)), 0 22px 48px -26px var(--tc, #000); } }
     .clip-wrap { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-    .clip-wrap video { display: block; width: 100%; height: 100%; object-fit: cover; opacity: .42; }
-    .clip-wrap::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(21,33,42,.97) 0%, rgba(21,33,42,.84) 50%, rgba(21,33,42,.5) 100%); }
+    .clip-wrap video { display: block; width: 100%; height: 100%; object-fit: cover; opacity: .4; -webkit-mask-image: linear-gradient(90deg, transparent 0 35%, #000 70%); mask-image: linear-gradient(90deg, transparent 0 35%, #000 70%); }
     .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
     .btn { display: inline-flex; align-items: center; min-height: 42px; padding: 0 16px; border: 1px solid var(--accent); color: var(--accent); text-decoration: none; white-space: nowrap; }
     .btn.primary { background: var(--accent); color: var(--on-accent); font-weight: 700; }
     .btn:focus-visible, .site-nav a:focus-visible, footer a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     .note { margin: 18px 0 0; color: var(--dim); font-size: 14px; }
     footer { display: flex; flex-wrap: wrap; gap: 18px; padding: 22px 0 30px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; }
-    /* Full-screen rotating background */
+    @media (min-width: 1100px) {
+      .games { grid-template-columns: 1fr 1fr; }
+      .factory-card { grid-column: 1 / -1; }
+    }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .card:hover, .card:focus-within { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--tc, var(--line)), 0 12px 40px -18px var(--tc, #000); }
+    }
+    /* Full-screen rotating background, with grain and scanline */
     .bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: linear-gradient(135deg, #1b2a33 0%, #10181d 60%, #0b1114 100%); }
     .bg-layer { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease-in-out; background-size: cover; background-position: center; background-image: var(--poster, none); }
     .bg-layer.on { opacity: 1; }
     .bg-layer video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s ease-in-out; }
-    .bg-layer.live video { opacity: .55; }
-    .bg-scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,15,18,.93) 0%, rgba(10,15,18,.76) 50%, rgba(10,15,18,.58) 100%), linear-gradient(0deg, rgba(10,15,18,.85) 0%, rgba(10,15,18,0) 40%); }
-    .bg::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); }
-    .bg-ctl { position: fixed; left: 12px; bottom: 12px; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; border: 1px solid var(--line); border-left: 2px solid var(--tc, var(--accent)); background: rgba(16,24,29,.85); color: var(--muted); font-size: 12px; letter-spacing: .04em; }
-    .bg-ctl[hidden] { display: none; }
-    .bg-ctl button { min-height: 28px; padding: 0 10px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font: inherit; cursor: pointer; }
-    .bg-ctl button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .bg-layer.live video { opacity: .75; }
+    .bg-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,12,16,.35) 0, rgba(8,12,16,.35) var(--hero-end), rgba(8,12,16,.82) calc(var(--hero-end) + 240px), rgba(8,12,16,.82) 100%); }
+    .fx { position: absolute; inset: 0; opacity: .06; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+    .fx::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.6) 0 1px, transparent 1px 3px); }
     @media (max-width: 640px) {
+      :root { --hero-end: calc(62px + 48vh); }
       .site-header, main, footer { width: calc(100% - 32px); }
       .site-header { min-height: 62px; }
       .site-nav { gap: 12px; font-size: 13px; }
-      main { padding-top: 26px; }
+      .hero { min-height: 48vh; padding: 30px 0 84px; }
+      .hero-ctl { bottom: 18px; }
       .card { padding: 20px; }
       .btn { flex: 1 1 auto; justify-content: center; }
-      .bg-ctl { font-size: 11px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } .bg-layer, .bg-layer video { transition: none; } }
   </style>
@@ -83,20 +100,26 @@
     <div class="bg-layer" id="bg-a"><video muted loop playsinline preload="none"></video></div>
     <div class="bg-layer" id="bg-b"><video muted loop playsinline preload="none"></video></div>
     <div class="bg-scrim"></div>
-  </div>
-  <div class="bg-ctl" id="bg-ctl" hidden>
-    <span id="bg-title">Dynty games</span>
-    <button type="button" id="bg-pause" aria-label="Pause background rotation" aria-pressed="false">Pause</button>
+    <div class="fx"></div>
   </div>
   <header class="site-header">
     <a class="brand" href="/">DYNTY</a>
     <nav class="site-nav" aria-label="Site navigation"><a href="#game">Endless Crafting Defense</a><a href="#td3d">Dynty TD 3D</a><a href="#activity">Activity</a><a href="#factory">Factory</a><a href="/privacy.html">Privacy</a></nav>
   </header>
   <main>
-    <section aria-labelledby="page-title">
+    <section class="hero" aria-labelledby="page-title">
       <p class="eyebrow">Games by Dynty</p>
       <h1 id="page-title">Dynty games</h1>
       <p class="lead">Tower defense games built by one developer, each with its own public changelog.</p>
+      <div class="now" id="now" hidden>
+        <span class="now-label">Now showing</span>
+        <span class="now-title" id="now-title" aria-live="off"></span>
+        <a class="btn primary" id="now-btn" href="/">Open</a>
+      </div>
+      <div class="hero-ctl" id="hero-ctl" hidden>
+        <div class="dots" id="dots" role="group" aria-label="Choose background"></div>
+        <button type="button" id="bg-pause" aria-label="Pause background rotation" aria-pressed="false">Pause</button>
+      </div>
     </section>
     <div class="games">
       <section class="card" id="game" aria-labelledby="game-2d-title" style="--tc:#c6e05d">
@@ -153,21 +176,31 @@
     var rotate = !reduce;
     var ROT_MS = 12000, FADE_MS = 1300;
     var bg = [document.getElementById('bg-a'), document.getElementById('bg-b')];
-    var ctl = document.getElementById('bg-ctl');
-    var title = document.getElementById('bg-title');
+    var nowBox = document.getElementById('now');
+    var nowTitle = document.getElementById('now-title');
+    var nowBtn = document.getElementById('now-btn');
+    var ctl = document.getElementById('hero-ctl');
+    var dotsBox = document.getElementById('dots');
     var pauseBtn = document.getElementById('bg-pause');
-    var items = [], byId = {}, active = 0, cur = 0, timer = 0, paused = false;
+    var items = [], byId = {}, dots = [], active = 0, cur = 0, timer = 0, paused = false;
     var OK_PATH = /^media\/[a-z0-9_]+\.(webm|jpg)$/;
     var OK_HEX = /^#[0-9a-f]{6}$/i;
+    var ACTION = {
+      ecd: ['Play in browser', '/endless-crafting-defense-web/'],
+      td3d_menu: ['Play in browser', '/td3d/'],
+      td3d_fight: ['Play in browser', '/td3d/'],
+      activity: ['Play on your phone', '/activity/'],
+      factory: ['Open factory', '/factory/']
+    };
 
     function valid(it) {
       return it && typeof it.id === 'string' && OK_PATH.test(it.video || '') && OK_PATH.test(it.poster || '')
-        && typeof it.title === 'string' && OK_HEX.test(it.accent || '');
+        && typeof it.title === 'string' && OK_HEX.test(it.accent || '') && !!ACTION[it.id];
     }
 
     function playBg(layer) {
       var v = layer.querySelector('video');
-      if (!videoOK || !v.getAttribute('src')) return;
+      if (!videoOK || paused || !v.getAttribute('src')) return;
       var p = v.play(); if (p && p.catch) p.catch(function () {});
     }
 
@@ -197,9 +230,11 @@
       next.classList.add('on');
       prev.classList.remove('on');
       active = 1 - active;
-      title.textContent = it.title;
-      ctl.style.setProperty('--tc', it.accent);
-      setTimeout(function () { if (active !== bg.indexOf(prev)) clearLayer(prev); }, FADE_MS);
+      nowTitle.textContent = it.title;
+      nowBtn.textContent = ACTION[it.id][0];
+      nowBtn.href = ACTION[it.id][1];
+      for (var d = 0; d < dots.length; d++) dots[d].setAttribute('aria-current', d === i ? 'true' : 'false');
+      setTimeout(function () { clearLayer(prev); }, FADE_MS);
     }
 
     function schedule() {
@@ -213,8 +248,7 @@
       pauseBtn.textContent = p ? 'Play' : 'Pause';
       pauseBtn.setAttribute('aria-label', p ? 'Resume background rotation' : 'Pause background rotation');
       pauseBtn.setAttribute('aria-pressed', p ? 'true' : 'false');
-      var v = bg[active].querySelector('video');
-      if (p) { v.pause(); clearTimeout(timer); } else { playBg(bg[active]); schedule(); }
+      if (p) { bg[active].querySelector('video').pause(); clearTimeout(timer); } else { playBg(bg[active]); schedule(); }
     }
 
     function setupClips() {
@@ -239,6 +273,19 @@
       }
     }
 
+    function buildDots() {
+      items.forEach(function (it, i) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'dot';
+        b.setAttribute('aria-label', 'Show ' + it.title);
+        b.setAttribute('aria-current', 'false');
+        b.addEventListener('click', function () { show(i); if (!paused) schedule(); });
+        dotsBox.appendChild(b);
+        dots.push(b);
+      });
+    }
+
     function init() {
       var clips = document.querySelectorAll('video[data-clip]');
       for (var i = 0; i < clips.length; i++) {
@@ -247,7 +294,9 @@
       }
       setupClips();
       if (!items.length) return;
+      nowBox.hidden = false;
       ctl.hidden = false;
+      buildDots();
       show(0);
       if (rotate && items.length > 1) {
         pauseBtn.addEventListener('click', function () { setPaused(!paused); });
@@ -258,6 +307,7 @@
         schedule();
       } else {
         pauseBtn.hidden = true;
+        if (items.length < 2) dotsBox.hidden = true;
       }
     }
 
