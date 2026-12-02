@@ -13,7 +13,7 @@
       color-scheme: dark light;
       --bg: #10181d; --fg: #f2f0e7; --muted: #bac5c0; --dim: #839195; --line: #34434a;
       --card: #15212a; --accent: #c6e05d; --on-accent: #10181d; --eyebrow: #85c9c2;
-      --hero-end: calc(72px + 64vh);
+      --hero-end: calc(72px + 64vh); --rot: 12s;
       font-family: Bahnschrift, "Segoe UI Variable", "Trebuchet MS", sans-serif;
       background: var(--bg); color: var(--fg);
     }
@@ -39,21 +39,29 @@
     main { padding: 0 0 56px; }
     .eyebrow { margin: 0 0 8px; color: var(--eyebrow); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
     h1 { margin: 0; font-size: clamp(40px, 7vw, 84px); line-height: 1.02; letter-spacing: -.01em; }
-    h2 { margin: 0; font-size: clamp(24px, 3.4vw, 30px); line-height: 1.15; }
+    h2 { margin: 0; font-size: clamp(24px, 3.4vw, 30px); line-height: 1.15; font-weight: 750; }
     .lead { max-width: 620px; margin: 18px 0 0; color: var(--muted); font-size: clamp(16px, 1.6vw, 19px); line-height: 1.6; }
+    /* Studio chips: facts already on the page, no invented numbers */
+    .stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
+    .stats li { padding: 4px 10px; border: 1px solid var(--line); background: rgba(16,24,29,.5); color: var(--muted); font-size: 13px; letter-spacing: .03em; }
     /* Hero: first screen, the background footage shows through */
     .hero { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 64vh; padding: 48px 0 96px; }
     /* Soft left-side vignette behind the title column */
     .hero::before { content: ""; position: absolute; top: -48px; bottom: -96px; left: calc(50% - 50vw); right: calc(50% - 50vw); z-index: -1; background: linear-gradient(90deg, rgba(8,12,16,.7) 0, rgba(8,12,16,.45) 40%, transparent 72%); pointer-events: none; }
-    .now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 30px; }
-    .now[hidden] { display: none; }
+    /* Reserved height: the row is in layout before the first theme loads, so nothing shifts */
+    .now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 30px; min-height: 40px; visibility: hidden; }
+    .now.is-on { visibility: visible; }
     .now-label { color: var(--eyebrow); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
     .now-title { font-weight: 700; font-size: 18px; }
     .hero-ctl { position: absolute; right: 0; bottom: 28px; display: flex; align-items: center; gap: 18px; }
     .hero-ctl[hidden] { display: none; }
-    .dots { display: flex; gap: 10px; }
-    .dot { width: 12px; height: 12px; padding: 0; border: 1px solid var(--accent); border-radius: 50%; background: transparent; cursor: pointer; }
-    .dot[aria-current="true"] { background: var(--accent); }
+    /* Segment bars: each one fills over the theme duration (--rot), pause freezes the fill */
+    .dots { display: flex; gap: 6px; }
+    .dot { position: relative; width: 36px; height: 16px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+    .dot::before, .dot::after { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 3px; }
+    .dot::before { background: var(--line); }
+    .dot::after { background: var(--accent); transform: scaleX(0); transform-origin: left center; }
+    .dot[aria-current="true"]::after { transform: scaleX(1); }
     .dot:focus-visible, .hero-ctl button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     .hero-ctl button { min-height: 32px; padding: 0 12px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font: inherit; cursor: pointer; }
     .games { display: grid; gap: 18px; margin-top: 8px; }
@@ -62,7 +70,8 @@
     .card p { margin: 12px 0 0; max-width: 680px; color: var(--muted); line-height: 1.65; }
     .card .eyebrow + h2 { margin-top: 0; }
     .card > :not(.clip-wrap) { position: relative; z-index: 1; }
-    .clip-wrap { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+    /* Inset by 6 px so the desktop parallax (max 6 px) never shows an edge */
+    .clip-wrap { position: absolute; inset: -6px; z-index: 0; overflow: hidden; pointer-events: none; transition: transform .45s ease-out; }
     .clip-wrap video { display: block; width: 100%; height: 100%; object-fit: cover; opacity: .28; -webkit-mask-image: linear-gradient(90deg, transparent 0 55%, #000 85%); mask-image: linear-gradient(90deg, transparent 0 55%, #000 85%); }
     /* Dark inner gradient over the clip: text side stays clean in the 2-column layout */
     .card::after { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(90deg, rgba(16,24,29,.78) 0 60%, rgba(16,24,29,0) 100%); pointer-events: none; }
@@ -71,23 +80,33 @@
     .btn.primary { background: var(--accent); color: var(--on-accent); font-weight: 700; }
     .btn:focus-visible, .site-nav a:focus-visible, footer a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     .note { margin: 18px 0 0; color: var(--dim); font-size: 14px; }
-    footer { display: flex; flex-wrap: wrap; gap: 18px; padding: 22px 0 30px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; }
+    footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; padding: 22px 0 30px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 18px; }
     @media (min-width: 1100px) {
       .games { grid-template-columns: 1fr 1fr; }
       .factory-card { grid-column: 1 / -1; }
     }
     @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-      .card:hover, .card:focus-within { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--tc, var(--line)), 0 12px 40px -18px var(--tc, #000); }
+      .card:hover, .card:focus-within { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--tc, var(--line)), -2px 0 18px -4px var(--tc, #000), 0 12px 40px -18px var(--tc, #000); }
     }
     /* Full-screen rotating background, with grain and scanline */
     .bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: linear-gradient(135deg, #1b2a33 0%, #10181d 60%, #0b1114 100%); }
     .bg-layer { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease-in-out; background-size: cover; background-position: center; background-image: var(--poster, none); }
     .bg-layer.on { opacity: 1; }
-    .bg-layer video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 60%; opacity: 0; transition: opacity 1.2s ease-in-out; }
+    .bg-layer video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 60%; opacity: 0; transform: scale(1); transition: opacity 1.2s ease-in-out, transform 14s linear; }
     .bg-layer.live video { opacity: .75; }
     .bg-scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,12,16,.35) 0, rgba(8,12,16,.35) var(--hero-end), rgba(8,12,16,.82) calc(var(--hero-end) + 240px), rgba(8,12,16,.82) 100%); }
     .fx { position: absolute; inset: 0; opacity: .06; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
     .fx::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.6) 0 1px, transparent 1px 3px); }
+    /* Motion only without reduced-motion: Ken Burns drift, theme text slide, segment fill */
+    @media (prefers-reduced-motion: no-preference) {
+      .bg-layer.on video { transform: scale(1.06); }
+      .now.swap .now-title, .now.swap .btn { animation: nowIn .6s ease-out both; }
+      .dot[aria-current="true"]::after { animation: segFill var(--rot) linear both; }
+      .hero-ctl.is-paused .dot[aria-current="true"]::after { animation-play-state: paused; }
+      @keyframes nowIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      @keyframes segFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    }
     @media (max-width: 640px) {
       :root { --hero-end: calc(62px + 48vh); }
       .site-header, main, footer { width: calc(100% - 32px); }
@@ -98,13 +117,13 @@
       .card { padding: 20px; }
       .btn { flex: 1 1 auto; justify-content: center; }
     }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } .bg-layer, .bg-layer video { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } .bg-layer, .bg-layer video, .clip-wrap { transition: none; } }
   </style>
 </head>
 <body>
   <div class="bg" id="bg" aria-hidden="true">
-    <div class="bg-layer" id="bg-a"><video muted loop playsinline preload="none"></video></div>
-    <div class="bg-layer" id="bg-b"><video muted loop playsinline preload="none"></video></div>
+    <div class="bg-layer" id="bg-a"><video muted loop playsinline preload="metadata"></video></div>
+    <div class="bg-layer" id="bg-b"><video muted loop playsinline preload="metadata"></video></div>
     <div class="bg-scrim"></div>
     <div class="fx"></div>
   </div>
@@ -117,7 +136,12 @@
       <p class="eyebrow">Games by Dynty</p>
       <h1 id="page-title">Dynty games</h1>
       <p class="lead">Tower defense games built by one developer, each with its own public changelog.</p>
-      <div class="now" id="now" hidden>
+      <ul class="stats" aria-label="Studio at a glance">
+        <li>3 games</li>
+        <li>1 factory</li>
+        <li>Built solo</li>
+      </ul>
+      <div class="now" id="now">
         <span class="now-label">Now showing</span>
         <span class="now-title" id="now-title" aria-live="off"></span>
         <a class="btn primary" id="now-btn" href="/">Open</a>
@@ -169,7 +193,7 @@
       </section>
     </div>
   </main>
-  <footer><span>DYNTY</span><a href="/privacy.html">Privacy policy</a><a href="https://github.com/Dyntik/Dyntik.github.io/issues">Contact and support</a></footer>
+  <footer><span>&copy; 2026 Dynty</span><nav class="foot-links" aria-label="Legal and support"><a href="/privacy.html">Privacy policy</a><a href="https://github.com/Dyntik/Dyntik.github.io/issues">Contact and support</a></nav></footer>
   <script>
   (function () {
     var root = document.documentElement;
@@ -181,6 +205,7 @@
     var videoOK = !reduce && !lite;
     var rotate = !reduce;
     var ROT_MS = 12000, FADE_MS = 1300;
+    root.style.setProperty('--rot', ROT_MS + 'ms');
     var bg = [document.getElementById('bg-a'), document.getElementById('bg-b')];
     var nowBox = document.getElementById('now');
     var nowTitle = document.getElementById('now-title');
@@ -238,7 +263,10 @@
       nowTitle.textContent = it.title;
       nowBtn.textContent = ACTION[it.id][0];
       nowBtn.href = ACTION[it.id][1];
-      for (var d = 0; d < dots.length; d++) dots[d].setAttribute('aria-current', d === i ? 'true' : 'false');
+      nowBox.classList.remove('swap'); void nowBox.offsetWidth; nowBox.classList.add('swap');
+      for (var d = 0; d < dots.length; d++) dots[d].setAttribute('aria-current', 'false');
+      void dotsBox.offsetWidth;
+      if (dots[i]) dots[i].setAttribute('aria-current', 'true');
       setTimeout(function () { clearLayer(prev); }, FADE_MS);
     }
 
@@ -253,6 +281,7 @@
       pauseBtn.textContent = p ? 'Play' : 'Pause';
       pauseBtn.setAttribute('aria-label', p ? 'Resume background rotation' : 'Pause background rotation');
       pauseBtn.setAttribute('aria-pressed', p ? 'true' : 'false');
+      ctl.classList.toggle('is-paused', p);
       if (p) { bg[active].querySelector('video').pause(); clearTimeout(timer); } else { playBg(bg[active]); schedule(); }
     }
 
@@ -263,9 +292,11 @@
         entries.forEach(function (e) {
           var v = e.target;
           if (e.isIntersecting && e.intersectionRatio >= 0.2) {
+            v.dataset.vis = '1';
             if (!v.getAttribute('src')) v.src = v.dataset.src;
             var p = v.play(); if (p && p.catch) p.catch(function () {});
           } else {
+            v.dataset.vis = '0';
             v.pause();
           }
         });
@@ -276,6 +307,47 @@
         c.poster = it.poster;
         if (videoOK) { c.dataset.src = it.video; io.observe(c); }
       }
+    }
+
+    /* Tab hidden: every video pauses; back in view only the visible clips resume */
+    function setupVisibility() {
+      document.addEventListener('visibilitychange', function () {
+        var vids = document.querySelectorAll('video');
+        if (document.hidden) {
+          for (var i = 0; i < vids.length; i++) vids[i].pause();
+          return;
+        }
+        var clips = document.querySelectorAll('video[data-clip]');
+        for (var j = 0; j < clips.length; j++) {
+          if (clips[j].dataset.vis === '1' && clips[j].getAttribute('src')) {
+            var p = clips[j].play(); if (p && p.catch) p.catch(function () {});
+          }
+        }
+      });
+    }
+
+    /* Desktop only: cards shift the clip by at most 6 px against the pointer, one frame per move */
+    function setupParallax() {
+      if (!mq('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)')) return;
+      var cards = document.querySelectorAll('.card');
+      for (var i = 0; i < cards.length; i++) (function (card) {
+        var wrap = card.querySelector('.clip-wrap');
+        if (!wrap) return;
+        var raf = 0, lx = 0, ly = 0;
+        card.addEventListener('mousemove', function (e) {
+          var r = card.getBoundingClientRect();
+          lx = (e.clientX - r.left) / r.width - 0.5;
+          ly = (e.clientY - r.top) / r.height - 0.5;
+          if (!raf) raf = requestAnimationFrame(function () {
+            raf = 0;
+            wrap.style.transform = 'translate3d(' + (-lx * 12).toFixed(2) + 'px,' + (-ly * 12).toFixed(2) + 'px,0)';
+          });
+        });
+        card.addEventListener('mouseleave', function () {
+          if (raf) { cancelAnimationFrame(raf); raf = 0; }
+          wrap.style.transform = '';
+        });
+      })(cards[i]);
     }
 
     function buildDots() {
@@ -297,9 +369,11 @@
         var it = byId[clips[i].dataset.clip];
         if (it) clips[i].parentNode.parentNode.style.setProperty('--tc', it.accent);
       }
+      setupVisibility();
       setupClips();
+      setupParallax();
       if (!items.length) return;
-      nowBox.hidden = false;
+      nowBox.classList.add('is-on');
       ctl.hidden = false;
       buildDots();
       show(0);
