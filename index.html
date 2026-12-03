@@ -122,6 +122,7 @@
   </style>
 </head>
 <body>
+  <script>if (/type=recovery|access_token=/.test(location.hash)) location.replace("/factory/" + location.hash);</script>
   <div class="bg" id="bg" aria-hidden="true">
     <div class="bg-layer" id="bg-a"><video muted loop playsinline preload="metadata"></video></div>
     <div class="bg-layer" id="bg-b"><video muted loop playsinline preload="metadata"></video></div>

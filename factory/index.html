@@ -26,11 +26,25 @@
 
     <section id="auth" class="page" hidden>
       <div id="signin-box" class="card">
-        <p class="eyebrow">Owner sign-in</p>
+        <p class="eyebrow">DYNTY FACTORY</p>
         <h2>Sign in</h2>
-        <p class="muted">Sign in with the account that owns the factory (two-factor is handled by the provider).</p>
-        <div id="providers" class="stack"></div>
-        <p id="providers-note" class="note" hidden></p>
+        <p class="muted">Private console for the owner's local AI factory.</p>
+        <form id="signin-form" class="stack">
+          <label>E-mail <input id="signin-email" type="email" autocomplete="username" required></label>
+          <label>Password <input id="signin-password" type="password" autocomplete="current-password" required></label>
+          <div class="actions"><button class="btn primary" type="submit">Sign in</button></div>
+        </form>
+        <p class="forgot"><button id="forgot-link" class="link-btn" type="button">Forgot password?</button></p>
+      </div>
+      <div id="recovery-box" class="card" hidden>
+        <p class="eyebrow">Password reset</p>
+        <h2>Set a new password</h2>
+        <p class="muted">Choose a password of at least 10 characters.</p>
+        <form id="recovery-form" class="stack">
+          <label>New password <input id="new-password" type="password" autocomplete="new-password" minlength="10" required></label>
+          <label>Repeat new password <input id="new-password2" type="password" autocomplete="new-password" minlength="10" required></label>
+          <div class="actions"><button class="btn primary" type="submit">Set password</button></div>
+        </form>
       </div>
       <div id="claim-box" class="card" hidden>
         <p class="eyebrow">First run</p>

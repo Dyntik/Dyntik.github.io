@@ -19,7 +19,7 @@
     session: null, snap: null, updatedAt: null, netErr: "", owner: false,
     target: null, targetSince: 0, pollers: [], busy: 0, tabsSig: "", hdrSig: "",
     viewTab: null, panelEls: new Map(), form: new Map(), inflight: new Set(), signCache: new Map(),
-    drawers: new Map(), lb: null
+    drawers: new Map(), lb: null, recovering: false
   };
 
   // ---- Small helpers ------------------------------------------------------------------
@@ -771,90 +771,69 @@
     $("view").hidden = true;
     $("tabs").hidden = true;
     $("auth").hidden = false;
-    document.body.classList.toggle("signin-screen", !S.session);
+    const recovering = !!S.session && !!S.recovering;
+    document.body.classList.toggle("signin-screen", !S.session || recovering);
     $("signout").hidden = !S.session;
     $("signin-box").hidden = !!S.session;
-    $("claim-box").hidden = !S.session;
+    $("recovery-box").hidden = !recovering;
+    $("claim-box").hidden = !S.session || recovering;
     $("auth-msg").textContent = msg || "";
-    if (!S.session) renderProviders();
     renderHeader();
   }
-  // Provider buttons: /auth/v1/settings `external` map; Google first (primary), GitHub second.
-  const PROVIDERS = [["google", "Continue with Google"], ["github", "Continue with GitHub"]];
-  let providersLoaded = false;
-  async function renderProviders() {
-    if (providersLoaded) return;
-    providersLoaded = true;
-    const box = $("providers");
-    const note = $("providers-note");
-    const card = $("signin-box");
-    card.querySelector(".eyebrow").textContent = "DYNTY FACTORY";
-    card.querySelector("h2").textContent = "Sign in";
-    card.querySelector(".muted").textContent = "Private console for the owner's local AI factory";
-    let external = {};
-    try {
-      const res = await fetch(CFG.SUPABASE_URL + "/auth/v1/settings", { headers: { apikey: CFG.SUPABASE_PUBLISHABLE_KEY }, cache: "no-store" });
-      const d = await parse(res);
-      external = (d && d.external) || {};
-    } catch (e) { external = {}; }
-    const enabled = PROVIDERS.filter(([id]) => external[id] === true);
-    box.replaceChildren();
-    enabled.forEach(([id, label], i) => {
-      const b = document.createElement("button");
-      b.id = "provider-" + id;
-      b.type = "button";
-      b.className = "btn" + (i === 0 ? " primary" : "");
-      b.textContent = label;
-      b.addEventListener("click", act(() => startSignIn(id)));
-      box.appendChild(b);
+
+  // E-mail + password sign-in and password reset. Reset links come back as tokens in the URL hash
+  // (implicit flow, no PKCE), so they open on any device.
+  const RECOVER_REDIRECT = "https://dyntik.github.io/factory/";
+  const RECOVERY_KEY = "td3d_factory_recovery";
+  const MIN_PASSWORD = 10;
+  const authAct = (fn) => { Promise.resolve().then(fn).catch((e) => { $("auth-msg").textContent = e && e.message ? e.message : String(e); }); };
+  function setRecovering(on) {
+    S.recovering = !!on;
+    if (on) sessionStorage.setItem(RECOVERY_KEY, "1");
+    else sessionStorage.removeItem(RECOVERY_KEY);
+  }
+  async function signInPassword(email, password) {
+    storeSession(await authCall("/auth/v1/token?grant_type=password", { email, password }));
+  }
+  async function requestReset(email) {
+    const res = await fetch(CFG.SUPABASE_URL + "/auth/v1/recover?redirect_to=" + encodeURIComponent(RECOVER_REDIRECT), {
+      method: "POST",
+      headers: { apikey: CFG.SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ email })
     });
-    note.hidden = enabled.length > 0;
-    note.classList.toggle("info", !enabled.length);
-    note.replaceChildren();
-    if (!enabled.length) {
-      const head = document.createElement("strong");
-      head.textContent = "Sign-in is not configured yet";
-      note.append(head, document.createElement("br"), "Owner: enable Google in Supabase, then run factory_setup.bat");
+    await parse(res);
+  }
+  async function setNewPassword(password) {
+    const res = await fetch(CFG.SUPABASE_URL + "/auth/v1/user", {
+      method: "PUT",
+      headers: {
+        apikey: CFG.SUPABASE_PUBLISHABLE_KEY,
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + S.session.access_token
+      },
+      body: JSON.stringify({ password })
+    });
+    await parse(res);
+  }
+  // Recovery, signup, magic link and invite return tokens in the hash: take them once, then clean the URL.
+  // Returns true when the hash was a password-recovery link (sets S.recovering).
+  function takeHashSession() {
+    const raw = location.hash.replace(/^#/, "");
+    if (!raw) return false;
+    const p = new URLSearchParams(raw);
+    if (p.get("error") || p.get("error_description")) {
+      history.replaceState(null, "", location.pathname + location.search);
+      throw new Error(p.get("error_description") || p.get("error") || "Link failed. Start again.");
     }
-  }
-  // PKCE (S256): verifier in sessionStorage, challenge sent to /auth/v1/authorize, code back on the page.
-  const VERIFIER_KEY = "td3d_factory_pkce";
-  function randomVerifier() {
-    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-    const bytes = new Uint8Array(64);
-    crypto.getRandomValues(bytes);
-    let out = "";
-    for (const b of bytes) out += alphabet[b & 63];
-    return out;
-  }
-  async function s256Challenge(verifier) {
-    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
-    let bin = "";
-    for (const b of digest) bin += String.fromCharCode(b);
-    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  }
-  async function startSignIn(provider) {
-    const verifier = randomVerifier();
-    sessionStorage.setItem(VERIFIER_KEY, verifier);
-    const challenge = await s256Challenge(verifier);
-    const q = new URLSearchParams({
-      provider,
-      redirect_to: location.origin + location.pathname,
-      code_challenge: challenge,
-      code_challenge_method: "s256"
-    });
-    location.assign(CFG.SUPABASE_URL + "/auth/v1/authorize?" + q.toString());
-  }
-  async function finishSignIn() {
-    const code = new URLSearchParams(location.search).get("code");
-    if (!code) return;
-    history.replaceState(null, "", location.pathname + location.hash);
-    const verifier = sessionStorage.getItem(VERIFIER_KEY);
-    sessionStorage.removeItem(VERIFIER_KEY);
-    if (!verifier) throw new Error("Sign-in expired. Start again.");
-    storeSession(await authCall("/auth/v1/token?grant_type=pkce", { auth_code: code, code_verifier: verifier }));
+    if (!p.get("access_token") || !p.get("refresh_token")) return false;
+    storeSession({ access_token: p.get("access_token"), refresh_token: p.get("refresh_token"), expires_in: p.get("expires_in") });
+    history.replaceState(null, "", location.pathname + location.search);
+    const recovery = p.get("type") === "recovery";
+    if (recovery) setRecovering(true);
+    return recovery;
   }
   function signOutLocal(msg) {
+    setRecovering(false);
     clearSession();
     S.owner = false;
     showAuth(msg);
@@ -905,6 +884,38 @@
         await gate();
       })();
     });
+    $("signin-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      authAct(async () => {
+        const email = $("signin-email").value.trim();
+        const password = $("signin-password").value;
+        if (!email || !password) throw new Error("Enter your e-mail and password");
+        await signInPassword(email, password);
+        $("signin-password").value = "";
+        await gate();
+      });
+    });
+    $("forgot-link").addEventListener("click", () => authAct(async () => {
+      const email = $("signin-email").value.trim();
+      if (!email) throw new Error("Enter your e-mail first, then press Forgot password.");
+      await requestReset(email);
+      $("auth-msg").textContent = "If the address is the owner's, a reset link was sent.";
+    }));
+    $("recovery-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      authAct(async () => {
+        const first = $("new-password").value;
+        const second = $("new-password2").value;
+        if (first.length < MIN_PASSWORD) throw new Error("Use at least " + MIN_PASSWORD + " characters.");
+        if (first !== second) throw new Error("The two passwords must match.");
+        await setNewPassword(first);
+        $("new-password").value = "";
+        $("new-password2").value = "";
+        setRecovering(false);
+        toast("Password set", "ok");
+        await gate();
+      });
+    });
     $("signout").addEventListener("click", () => signOutLocal("Signed out."));
     $("view").addEventListener("focusout", () => setTimeout(flushPending, 0));
   }
@@ -921,14 +932,21 @@
       });
       return;
     }
-    finishSignIn().then(() => {
-      S.session = loadSession();
-      if (!S.session) return showAuth("");
-      return gate();
-    }, (e) => {
+    S.recovering = sessionStorage.getItem(RECOVERY_KEY) === "1";
+    try {
+      takeHashSession();
+    } catch (e) {
       clearSession();
-      showAuth(e && e.message ? e.message : "Sign-in failed. Start again.");
-    });
+      setRecovering(false);
+      return showAuth(e && e.message ? e.message : "Link failed. Start again.");
+    }
+    S.session = loadSession();
+    if (!S.session) {
+      setRecovering(false);
+      return showAuth("");
+    }
+    if (S.recovering) return showAuth("");
+    return gate();
   }
 
   boot();
