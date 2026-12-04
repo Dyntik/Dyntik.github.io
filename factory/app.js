@@ -287,14 +287,72 @@
     const sig = JSON.stringify(tabs.map((t) => [t.id, t.title]));
     if (sig !== S.tabsSig) {
       S.tabsSig = sig;
+      const reportLink = el("a", "", "Report");
+      reportLink.href = "#" + REPORT_TAB;
+      reportLink.dataset.tab = REPORT_TAB;
       nav.replaceChildren(...tabs.map((t) => {
         const a = el("a", "", str(t.title || t.id));
         a.href = "#" + encodeURIComponent(str(t.id));
         a.dataset.tab = str(t.id);
         return a;
-      }));
+      }), reportLink);
     }
-    for (const a of nav.children) a.classList.toggle("on", !!cur && a.dataset.tab === String(cur.id));
+    const onReport = onReportPage();
+    for (const a of nav.children) {
+      a.classList.toggle("on", a.dataset.tab === REPORT_TAB ? onReport : !onReport && !!cur && a.dataset.tab === String(cur.id));
+    }
+  }
+
+  // ---- Daily report (W339-WB): the bridge uploads reports/<day>.html; shown in a script-less iframe ----
+  const REPORT_TAB = "daily-report";
+  function onReportPage() { return location.hash === "#" + REPORT_TAB; }
+  function isoDay(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function renderReport(host) {
+    if (S.viewTab !== REPORT_TAB) {
+      S.viewTab = REPORT_TAB; S.panelEls = new Map(); host.replaceChildren();
+      window.scrollTo(0, 0);
+      const today = isoDay(new Date());
+      const day = el("input", "", "");
+      day.type = "date"; day.max = today; day.value = today; day.id = "report-day";
+      const pick = el("label", "report-pick", "Day ");
+      pick.append(day);
+      const refresh = el("button", "btn ghost", "Refresh");
+      refresh.type = "button";
+      const msg = el("p", "muted report-msg", "");
+      const frame = el("iframe", "report-frame");
+      frame.setAttribute("sandbox", "");
+      frame.title = "Daily factory report";
+      S.report = { day, msg, frame, seq: 0 };
+      day.addEventListener("change", () => loadReport(day.value));
+      refresh.addEventListener("click", () => loadReport(day.value));
+      const bar = el("div", "report-bar", "");
+      bar.append(pick, refresh);
+      const card = el("section", "card report-card");
+      card.append(bar, msg, frame);
+      host.append(card);
+      loadReport(today);
+    }
+  }
+  async function loadReport(day) {
+    const r = S.report;
+    if (!r) return;
+    const token = ++r.seq;
+    r.msg.textContent = "Loading " + day + "...";
+    if (DEMO) { r.frame.srcdoc = ""; r.msg.textContent = "Demo data: no report."; return; }
+    try {
+      const res = await fetch(await signedUrl("reports/" + day + ".html"), { cache: "no-store" });
+      if (!res.ok) throw new Error("status " + res.status);
+      const html = await res.text();
+      if (token !== r.seq) return;
+      r.frame.srcdoc = html;
+      r.msg.textContent = "Report " + day + " (" + Math.max(1, Math.round(html.length / 1024)) + " KB)";
+    } catch (e) {
+      if (token !== r.seq) return;
+      r.frame.srcdoc = "";
+      r.msg.textContent = "No report for " + day + " yet. The PC bridge uploads it every 10 minutes.";
+    }
   }
 
   // ---- Panels: diffed by id; a panel with an input being typed in is never wiped ---------------
@@ -320,6 +378,7 @@
   }
   function renderView() {
     const host = $("view");
+    if (onReportPage()) { renderReport(host); return; }
     const tabs = tabList();
     const tab = currentTab(tabs);
     if (!tab) {
