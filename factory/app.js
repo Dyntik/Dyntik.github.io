@@ -304,7 +304,9 @@
 
   // ---- Daily report (W339-WB): the bridge uploads reports/<day>.html; shown in a script-less iframe ----
   const REPORT_TAB = "daily-report";
-  function onReportPage() { return location.hash === "#" + REPORT_TAB; }
+  function onReportPage() { return location.hash === "#" + REPORT_TAB || location.hash === "#" + REPORT_TAB + "/all"; }
+  function onAllDaysHash() { return location.hash === "#" + REPORT_TAB + "/all"; }
+  const REPORT_ALL_PATH = "reports/index.html";
   function isoDay(d) {
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
@@ -317,25 +319,53 @@
       day.type = "date"; day.max = today; day.value = today; day.id = "report-day";
       const pick = el("label", "report-pick", "Day ");
       pick.append(day);
+      const allBtn = el("button", "btn ghost", "All days");
+      allBtn.type = "button";
+      allBtn.id = "report-all";
       const refresh = el("button", "btn ghost", "Refresh");
       refresh.type = "button";
       const msg = el("p", "muted report-msg", "");
       const frame = el("iframe", "report-frame");
-      // allow-same-origin without allow-scripts: no script runs, but the parent can measure the document
+      // allow-same-origin without allow-scripts: no script runs, but the parent can measure and read the document
       frame.setAttribute("sandbox", "allow-same-origin");
       frame.setAttribute("scrolling", "no");
       frame.title = "Daily factory report";
-      frame.addEventListener("load", () => fitReport(frame));
-      S.report = { day, msg, frame, seq: 0 };
+      frame.addEventListener("load", () => { attachReportLinks(frame); fitReport(frame); });
+      S.report = { day, msg, frame, seq: 0, view: "day" };
       day.addEventListener("change", () => loadReport(day.value));
-      refresh.addEventListener("click", () => loadReport(day.value));
+      allBtn.addEventListener("click", () => loadAll());
+      refresh.addEventListener("click", () => {
+        if (S.report && S.report.view === "all") loadAll(); else loadReport(day.value);
+      });
       const bar = el("div", "report-bar", "");
-      bar.append(pick, refresh);
+      bar.append(pick, allBtn, refresh);
       const card = el("section", "card report-card");
       card.append(bar, msg, frame);
       host.append(card);
-      loadReport(today);
+      if (onAllDaysHash()) loadAll(); else loadReport(today);
     }
+  }
+  // srcdoc frames do not resolve relative links, so the parent handles every click inside the report.
+  function attachReportLinks(frame) {
+    let d = null;
+    try { d = frame.contentDocument; } catch (e) { d = null; }
+    if (!d || !d.documentElement || d.__reportLinks) return;
+    d.__reportLinks = true;
+    d.addEventListener("click", (ev) => {
+      const a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
+      if (!a) return;
+      ev.preventDefault();
+      const href = a.getAttribute("href") || "";
+      if (href === "index.html") { loadAll(); return; }
+      const m = /^(\d{4}-\d{2}-\d{2})\.html$/.exec(href);
+      if (m && S.report) { S.report.day.value = m[1]; loadReport(m[1]); return; }
+      if (href.charAt(0) === "#") {
+        const target = d.getElementById(href.slice(1));
+        if (target && target.scrollIntoView) target.scrollIntoView();
+        return;
+      }
+      window.open(a.href, "_blank", "noopener");
+    });
   }
   // The frame has no inner scroll bar: its height follows the report document, the page scrolls.
   function fitReport(frame) {
@@ -356,23 +386,32 @@
     window.addEventListener("resize", () => { if (S.report) fitReport(S.report.frame); });
   }
   async function loadReport(day) {
+    await loadView("reports/" + day + ".html", "day", day,
+      "No report for " + day + " yet. The PC bridge uploads it every 10 minutes.");
+  }
+  async function loadAll() {
+    await loadView(REPORT_ALL_PATH, "all", "All days", "All-days report not uploaded yet");
+  }
+  async function loadView(path, view, label, missing) {
     bindReportResize();
     const r = S.report;
     if (!r) return;
     const token = ++r.seq;
-    r.msg.textContent = "Loading " + day + "...";
+    r.view = view;
+    r.msg.textContent = "Loading " + label + "...";
     if (DEMO) { r.frame.srcdoc = ""; r.msg.textContent = "Demo data: no report."; return; }
     try {
-      const res = await fetch(await signedUrl("reports/" + day + ".html"), { cache: "no-store" });
+      const res = await fetch(await signedUrl(path), { cache: "no-store" });
       if (!res.ok) throw new Error("status " + res.status);
       const html = await res.text();
       if (token !== r.seq) return;
       r.frame.srcdoc = html;
-      r.msg.textContent = "Report " + day + " (" + Math.max(1, Math.round(html.length / 1024)) + " KB)";
+      const kb = Math.max(1, Math.round(html.length / 1024));
+      r.msg.textContent = (view === "day" ? "Report " : "") + label + " (" + kb + " KB)";
     } catch (e) {
       if (token !== r.seq) return;
       r.frame.srcdoc = "";
-      r.msg.textContent = "No report for " + day + " yet. The PC bridge uploads it every 10 minutes.";
+      r.msg.textContent = missing;
     }
   }
 
