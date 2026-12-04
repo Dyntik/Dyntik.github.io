@@ -322,8 +322,11 @@
       refresh.type = "button";
       const msg = el("p", "muted report-msg", "");
       const frame = el("iframe", "report-frame");
-      frame.setAttribute("sandbox", "");
+      // allow-same-origin without allow-scripts: no script runs, but the parent can measure the document
+      frame.setAttribute("sandbox", "allow-same-origin");
+      frame.setAttribute("scrolling", "no");
       frame.title = "Daily factory report";
+      frame.addEventListener("load", () => fitReport(frame));
       S.report = { day, msg, frame, seq: 0 };
       day.addEventListener("change", () => loadReport(day.value));
       refresh.addEventListener("click", () => loadReport(day.value));
@@ -335,7 +338,26 @@
       loadReport(today);
     }
   }
+  // The frame has no inner scroll bar: its height follows the report document, the page scrolls.
+  function fitReport(frame) {
+    if (!frame.isConnected) return;
+    let h = 0;
+    try {
+      const d = frame.contentDocument;
+      if (d && d.documentElement) {
+        h = Math.max(d.documentElement.scrollHeight, d.body ? d.body.scrollHeight : 0);
+      }
+    } catch (e) { h = 0; }
+    frame.style.height = (h > 0 ? h + 4 : 360) + "px";
+  }
+  let reportResizeBound = false;
+  function bindReportResize() {
+    if (reportResizeBound) return;
+    reportResizeBound = true;
+    window.addEventListener("resize", () => { if (S.report) fitReport(S.report.frame); });
+  }
   async function loadReport(day) {
+    bindReportResize();
     const r = S.report;
     if (!r) return;
     const token = ++r.seq;
