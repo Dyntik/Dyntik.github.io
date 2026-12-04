@@ -12,6 +12,23 @@
       "title": "Dashboard",
       "panels": [
         {
+          "id": "timeline",
+          "title": "Task timeline",
+          "kind": "timeline",
+          "data": { "rows": [
+            { "t": "11:30:12", "step": "kit_access_panel_hinged_s01", "cand": "c3", "event": "RUNNING", "detail": "elapsed 252 s", "dur_s": 252 },
+            { "t": "11:24:37", "step": "kit_access_panel_hinged_s01", "cand": "c1", "event": "CRASH", "detail": "rc=4294967295" },
+            { "t": "11:23:52", "step": "doctor", "cand": "", "event": "INFO", "detail": "ok server=up coder=qwen3-coder:30b" },
+            { "t": "07:34:49", "step": "mithril_asteroid_rock_s07", "cand": "", "event": "DONE", "detail": "best=c1" },
+            { "t": "07:34:49", "step": "mithril_asteroid_rock_s07", "cand": "c5", "event": "PASS", "detail": "iters=1 tris=1016", "dur_s": 76 },
+            { "t": "07:33:33", "step": "mithril_asteroid_rock_s07", "cand": "c4", "event": "PASS", "detail": "iters=1 tris=1016", "dur_s": 77 },
+            { "t": "07:32:16", "step": "mithril_asteroid_rock_s07", "cand": "c3", "event": "PASS", "detail": "iters=1 tris=1016", "dur_s": 77 },
+            { "t": "07:12:57", "step": "mithril_asteroid_rock_s06", "cand": "c5", "event": "FAIL", "detail": "iters=8 tris=1088 class=other", "dur_s": 94 },
+            { "t": "07:11:20", "step": "mithril_asteroid_rock_s06", "cand": "c4", "event": "PASS_VERIFIED", "detail": "iters=3 tris=1040", "dur_s": 80 },
+            { "t": "--:--:--", "step": "factory", "cand": "", "event": "EXPAND", "detail": "ok=117 rejected=21" }
+          ] }
+        },
+        {
           "id": "pc",
           "title": "PC",
           "kind": "kv",

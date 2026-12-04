@@ -12,7 +12,7 @@
   const CMD_MAX_MS = 60000;
   const OFFLINE_MS = 30000;
   const TONES = ["ok", "warn", "bad", "dim"];
-  const WIDE = new Set(["table", "text", "chat", "cards"]);
+  const WIDE = new Set(["table", "text", "chat", "cards", "timeline"]);
   const NS = "http://www.w3.org/2000/svg";
 
   const S = {
@@ -480,8 +480,55 @@
       case "series": return renderSeries(p.data);
       case "cards": return renderCards(p.data, base);
       case "chat": return renderChat(p.data);
+      case "timeline": return renderTimeline(p.data);
       default: return renderUnknown(kind, p.data);
     }
+  }
+  // Task timeline (W345): rows from bridge_ui.timeline_rows, newest first; RUNNING pinned on top; rows of one
+  // step grouped under a collapsible step (newest group open). Status colour: ok, verified, bad, run, dim.
+  const TL_TONE = { PASS: "ok", DONE: "ok", PASS_VERIFIED: "verified", FAIL: "bad", CRASH: "bad", RUNNING: "run" };
+  function tlRow(r, hideStep) {
+    const ev = str(r.event) || "INFO";
+    const row = el("div", "tl-row");
+    row.append(el("span", "tl-t", str(r.t) || "--:--:--"));
+    row.append(el("span", "tl-pill " + (TL_TONE[ev] || "dim"), ev));
+    if (!hideStep) {
+      const name = str(r.step) + (r.cand ? " " + str(r.cand) : "");
+      row.append(el("span", "tl-step", name));
+    }
+    if (typeof r.dur_s === "number" && ev !== "RUNNING") row.append(el("span", "tl-dur", r.dur_s + " s"));
+    if (r.detail) row.append(el("span", "tl-detail", str(r.detail)));
+    return row;
+  }
+  function renderTimeline(data) {
+    const rows = (isObj(data) && Array.isArray(data.rows) ? data.rows : []).filter(isObj);
+    const wrap = el("div", "tl");
+    if (!rows.length) {
+      wrap.append(el("div", "tl-empty", "No activity today."));
+      return wrap;
+    }
+    for (const r of rows) if (str(r.event) === "RUNNING") wrap.append(tlRow(r, false));
+    const groups = new Map();
+    for (const r of rows) {
+      if (str(r.event) === "RUNNING") continue;
+      const key = str(r.step) || "-";
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(r);
+    }
+    let newest = true;
+    for (const [step, items] of groups) {
+      if (items.length === 1) {
+        wrap.append(tlRow(items[0], false));
+        continue;
+      }
+      const det = el("details", "tl-group");
+      if (newest) det.open = true;
+      newest = false;
+      det.append(el("summary", "tl-sum", step + " · " + items.length));
+      for (const r of items) det.append(tlRow(r, true));
+      wrap.append(det);
+    }
+    return wrap;
   }
   function renderKv(data) {
     const rows = (Array.isArray(data) ? data : []).filter(isObj);
