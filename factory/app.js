@@ -278,9 +278,8 @@
       "switch " + (switching ? "busy" : (on ? "on" : "off")), act(onSwitch));
     b.disabled = switching;
     b.setAttribute("aria-pressed", String(on));
-    const kids = [b];
-    if (switching && sw.busy_text) kids.push(el("span", "muted sw-note", str(sw.busy_text)));
-    host.replaceChildren(...kids);
+    if (switching && sw.busy_text) b.title = str(sw.busy_text);
+    host.replaceChildren(b);
   }
   function renderTabs(cur, tabs) {
     const nav = $("tabs");
